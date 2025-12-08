@@ -99,29 +99,42 @@ fn run_benchmark(config: Config) {
     );
 }
 
-fn benchmark_segment_size() {
-    println!("=== Benchmark: Varying Segment Size ===");
-    let pow_segment_size_list = 5..=13;
-    for pow_segment_size in pow_segment_size_list {
+// Benchmark 1: Varying lookup table size (2^2, ..., 2^15) with fixed 64 gates, 4 transaction types
+// Covers Figure (a) and (c): showing matrix lookup overhead and scalability
+fn benchmark_1_varying_table_size() {
+    println!(
+        "=== Benchmark 1: Varying Lookup Table Size (Fixed: 64 gates, 4 transaction types) ==="
+    );
+    let pow_segment_size = DEFAULT_POW_SEGMENT_SIZE;
+    let num_different_segments = DEFAULT_NUM_DIFFERENT_SEGMENTS;
+
+    // Generate powers of 2: 2^2, 2^3, ..., 2^15 (as shown in Figure a and c)
+    for pow_num_table_circuit in 2..=15 {
         let config = Config::new(
             DEFAULT_POW_NUM_WITNESS_CIRCUIT,
             pow_segment_size,
-            DEFAULT_POW_NUM_TABLE_CIRCUIT,
-            DEFAULT_NUM_DIFFERENT_SEGMENTS,
+            pow_num_table_circuit,
+            num_different_segments,
         );
         run_benchmark(config);
     }
 }
 
-fn benchmark_num_segments() {
-    println!("=== Benchmark: Varying Number of Different Segments (Fixed Table Size: 1024) ===");
-    // Fixed lookup table size: 1024 = 2^10
-    let pow_num_table_circuit = 10;
-    let num_segments_list = 1..=8;
-    for num_segments in num_segments_list {
+// Benchmark 2: Varying distinct transactions (2^1 to 2^10) with fixed 1024 table circuits, 64 gates
+// Covers Figure (b): Impact of transaction type diversity on proving time
+fn benchmark_2_varying_transactions() {
+    println!(
+        "=== Benchmark 2: Varying Distinct Transactions (Fixed: 1024 table circuits, 64 gates) ==="
+    );
+    let pow_num_table_circuit = DEFAULT_POW_NUM_TABLE_CIRCUIT;
+    let pow_segment_size = DEFAULT_POW_SEGMENT_SIZE;
+
+    // Generate powers of 2: 2^0, 2^1, 2^2, ..., 2^10 (1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024)
+    for pow_num_segments in 0..=10 {
+        let num_segments = 1 << pow_num_segments;
         let config = Config::new(
             DEFAULT_POW_NUM_WITNESS_CIRCUIT,
-            DEFAULT_POW_SEGMENT_SIZE,
+            pow_segment_size,
             pow_num_table_circuit,
             num_segments,
         );
@@ -129,21 +142,35 @@ fn benchmark_num_segments() {
     }
 }
 
+// Benchmark 3: Monolithic PlonK (for comparison with Benchmark 1 in Figure d)
+// Measures pure PlonK proving time - run cargo run --release --example universal-circuit
+fn benchmark_3_comparison() {
+    println!("=== Benchmark 3: Monolithic PlonK ===");
+    println!("This benchmark measures pure PlonK without matrix lookup.");
+    println!("For the full comparison shown in Figure (d), compare results with Benchmark 1.");
+    println!("\nRun: cargo run --release --example universal-circuit");
+    std::process::exit(0);
+}
+
 fn main() {
     println!("Rayon Threads: {}", rayon::current_num_threads());
 
     let benchmark_type = std::env::var("BENCHMARK_TYPE")
-        .unwrap_or_else(|_| "segment_size".to_string())
+        .unwrap_or_else(|_| "1".to_string())
         .to_lowercase();
 
     match benchmark_type.as_str() {
-        "segment_size" => benchmark_segment_size(),
-        "num_segments" => benchmark_num_segments(),
+        "1" => benchmark_1_varying_table_size(),
+        "2" => benchmark_2_varying_transactions(),
+        "3" => benchmark_3_comparison(),
         _ => {
             eprintln!(
-                "Unknown BENCHMARK_TYPE: {}. Use 'segment_size' or 'num_segments'",
+                "Unknown BENCHMARK_TYPE: {}. Use '1', '2', or '3'",
                 benchmark_type
             );
+            eprintln!("  1: Varying lookup table size - Covers Figure (a) and (c)");
+            eprintln!("  2: Varying distinct transactions - Covers Figure (b)");
+            eprintln!("  3: Monolithic PlonK - Covers Figure (d) comparison baseline");
             std::process::exit(1);
         }
     }

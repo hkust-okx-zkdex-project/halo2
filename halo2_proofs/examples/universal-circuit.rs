@@ -18,7 +18,7 @@ use std::marker::PhantomData;
 
 pub(crate) const POW_NUM_WITNESS_CIRCUIT: usize = 2;
 pub(crate) const NUM_WITNESS_CIRCUITS: usize = 1 << POW_NUM_WITNESS_CIRCUIT;
-pub(crate) const POW_SEGMENT_SIZE: usize = 4;
+pub(crate) const POW_SEGMENT_SIZE: usize = 6; // 64 gates per sub-circuit (matches sublonk default)
 pub(crate) const SEGMENT_SIZE: usize = 1 << POW_SEGMENT_SIZE;
 pub(crate) const POW_WITNESS_SIZE: usize = POW_NUM_WITNESS_CIRCUIT + POW_SEGMENT_SIZE;
 pub(crate) const WITNESS_SIZE: usize = 1 << POW_WITNESS_SIZE;
@@ -546,47 +546,73 @@ fn verifier(
     .is_ok());
 }
 
-// fn main() {
-//     let (params, pk) = keygen(POW_WITNESS_SIZE as u32);
-//     println!(
-//         "no fixed columns: {:?}",
-//         pk.get_vk().fixed_commitments.len()
-//     );
-//
-//     let a = Fr::from(2);
-//     let b = Fr::from(3);
-//     let public_inputs = vec![Fr::from(5); SEGMENT_SIZE];
-//
-//     let proof = prover(&params, &pk, a, b, &public_inputs);
-//     verifier(&params, pk.get_vk(), proof.as_ref(), &public_inputs);
-// }
-
 fn main() {
-    // let circuit: AddCircuit64<Fr> = AddCircuit64 {
-    //     a: Value::unknown(),
-    //     b: Value::unknown(),
-    // };
-    // // let circuit = WitnessCircuit64::<Fr>::new_empty(None);
-    //
-    // // Create the area you want to draw on.
-    // // Use SVGBackend if you want to render to .svg instead.
-    // use plotters::prelude::*;
-    // let root = BitMapBackend::new("layout.png", (1024, 768)).into_drawing_area();
-    // root.fill(&WHITE).unwrap();
-    // let root = root
-    //     .titled("Example Circuit Layout", ("sans-serif", 60))
-    //     .unwrap();
-    //
-    // halo2_proofs::dev::CircuitLayout::default()
-    //     // You can optionally render only a section of the circuit.
-    //     .view_width(0..16)
-    //     .view_height(0..32)
-    //     // You can hide labels, which can be useful with smaller areas.
-    //     .show_labels(true)
-    //     .mark_equality_cells(true)
-    //     .show_equality_constraints(true)
-    //     // Render the circuit onto your area!
-    //     // The first argument is the size parameter for the circuit.
-    //     .render(5, &circuit, &root)
-    //     .unwrap();
+    println!("=== Benchmark 3: Monolithic PlonK Proof (Part of Figure d) ===");
+    println!("Rayon Threads: {}", rayon::current_num_threads());
+    println!("\nThis benchmark measures pure PlonK proving time for different transaction types.");
+    println!("Compare with Benchmark 1 results to see the advantage of PlonK+matrix lookup.\n");
+
+    // For monolithic PlonK, the circuit size must accommodate:
+    // - N transaction types (varying)
+    // - 1024 transactions per batch (fixed, matching PlonK+matrix lookup)
+    // - 64 rows per transaction (SEGMENT_SIZE)
+    // Total: k = log2(N * 1024 * 64) = log2(N) + 10 + 6 = log2(N) + 16
+
+    const POW_NUM_WITNESS: usize = 10; // 1024 transactions per batch
+
+    // Test range corresponding to 1, 2, 4, 8, ..., 2^16 transaction types
+    // This matches Figure (d) x-axis
+    println!("Transaction Types | Circuit k | Circuit Rows | Keygen Time | Proving Time | Verification Time | Proof Size");
+    println!("------------------|-----------|--------------|-------------|--------------|-------------------|------------");
+
+    for pow_num_types in 0..=16 {
+        let num_transaction_types = 1 << pow_num_types;
+
+        // Calculate required circuit size k
+        // k = log2(num_types * 1024 * 64) = pow_num_types + 10 + 6
+        let k = pow_num_types + POW_NUM_WITNESS + POW_SEGMENT_SIZE;
+
+        // Skip if k is too large (k > 22 takes very long time)
+        if k > 22 {
+            println!(
+                "2^{:<15} | {:>9} | {:>12} | (skipped - too large)",
+                pow_num_types,
+                k,
+                1 << k
+            );
+            continue;
+        }
+
+        let start = std::time::Instant::now();
+        let (params, pk) = keygen(k as u32);
+        let keygen_time = start.elapsed();
+
+        let a = Fr::from(2);
+        let b = Fr::from(3);
+        let public_inputs = vec![Fr::from(5); SEGMENT_SIZE];
+
+        let start = std::time::Instant::now();
+        let proof = prover(&params, &pk, a, b, &public_inputs);
+        let proving_time = start.elapsed();
+
+        let start = std::time::Instant::now();
+        verifier(&params, pk.get_vk(), proof.as_ref(), &public_inputs);
+        let verification_time = start.elapsed();
+
+        println!(
+            "2^{:<15} | {:>9} | {:>12} | {:>11.3}s | {:>12.3}s | {:>17.3}s | {:>10} bytes",
+            pow_num_types,
+            k,
+            1 << k,
+            keygen_time.as_secs_f64(),
+            proving_time.as_secs_f64(),
+            verification_time.as_secs_f64(),
+            proof.len()
+        );
+    }
+
+    println!("\nNote: Monolithic PlonK circuit size = N types × 1024 txs × 64 rows");
+    println!("      k = log2(N) + 16, so k grows linearly with log(N)");
+    println!("      Proving time grows exponentially with k (as shown in Figure d).");
+    println!("      Compare with Benchmark 1 to see PlonK+matrix lookup stays at k=16 (flat).");
 }
