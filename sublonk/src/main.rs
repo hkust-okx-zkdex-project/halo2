@@ -21,18 +21,22 @@ use crate::preprocess::preprocess;
 use crate::prover::{sublonk_prove, SublonkProof};
 use crate::verifier::sublonk_verify;
 use halo2_middleware::halo2curves::bn256::Fr;
+use std::cmp::min;
 
 fn main() {
     println!("Rayon Threads: {}", rayon::current_num_threads());
 
-    // Benchmark 1: Change the number of sub-circuits in the lookup table from 2^0 to 2^15
-    // Fixed: 64 gates per sub-circuit, 1024 sub-circuits, 4 different transaction types per proof batch
-    for pow_num_table_circuit in 0..=15 {
+    // Start from pow=3 (8 circuits) to ensure the protocol works correctly
+    // The protocol requires at least DEFAULT_NUM_DIFFERENT_SEGMENTS circuits
+    let pow_num_table_circuit_list = 3..=15;
+    for pow_num_table_circuit in pow_num_table_circuit_list {
+        let num_table_circuits = 1 << pow_num_table_circuit;
+        let num_different_segments = min(num_table_circuits, DEFAULT_NUM_DIFFERENT_SEGMENTS);
         let config = Config::new(
             DEFAULT_POW_NUM_WITNESS_CIRCUIT,
             DEFAULT_POW_SEGMENT_SIZE,
             pow_num_table_circuit,
-            DEFAULT_NUM_DIFFERENT_SEGMENTS,
+            num_different_segments,
         );
         config.print_benchmark_info();
 
