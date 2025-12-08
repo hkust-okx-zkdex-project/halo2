@@ -130,7 +130,12 @@ where
     let (compiled_circuit, _, _) = compile_sub_circuit(sub_circuit_k, circuit, true)?;
 
     let (fixed_poly_coeff_list, permutation_poly_coeff_list) =
-        preprocessing_polynomial_coefficients(sub_circuit_k, params, domain_v_generator, &compiled_circuit)?;
+        preprocessing_polynomial_coefficients(
+            sub_circuit_k,
+            params,
+            domain_v_generator,
+            &compiled_circuit,
+        )?;
 
     // println!("fixed_poly_coeff_list: {:?}", fixed_poly_coeff_list);
     // println!(

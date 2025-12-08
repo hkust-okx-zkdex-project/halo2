@@ -224,8 +224,11 @@ pub(crate) fn plonk_configure<F: Field>(meta: &mut ConstraintSystem<F>) -> Plonk
         let dummy_selector0 = meta.query_fixed(dummy_selectors[0], Rotation::cur());
         let dummy_selector1 = meta.query_fixed(dummy_selectors[1], Rotation::cur());
 
-        vec![a.clone() * sa + b.clone() * sb + a.clone() * b * sm - (c * sc) + a.clone() *
-            dummy_selector0 + a.clone() * dummy_selector1]
+        vec![
+            a.clone() * sa + b.clone() * sb + a.clone() * b * sm - (c * sc)
+                + a.clone() * dummy_selector0
+                + a.clone() * dummy_selector1,
+        ]
     });
 
     PlonkConfig {

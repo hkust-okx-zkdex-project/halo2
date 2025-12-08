@@ -1,14 +1,14 @@
-use halo2wrong::curves::bn256::{Bn256, G1Affine};
-use halo2wrong::halo2::plonk::ErrorFront;
 use ecc::integer::{IntegerInstructions, Range};
 use ecc::{EccConfig, GeneralEccChip};
 use ecdsa::ecdsa::{AssignedEcdsaSig, AssignedPublicKey, EcdsaChip};
 use halo2wrong::curves::bn256::Fr as BnScalar;
+use halo2wrong::curves::bn256::{Bn256, G1Affine};
 use halo2wrong::curves::ff::{Field, FromUniformBytes, PrimeField};
 use halo2wrong::curves::group::{Curve, Group};
 use halo2wrong::curves::secp256k1::Secp256k1Affine;
 use halo2wrong::curves::CurveAffine;
 use halo2wrong::halo2::circuit::{Layouter, SimpleFloorPlanner, Value};
+use halo2wrong::halo2::plonk::ErrorFront;
 use halo2wrong::halo2::plonk::{
     create_proof, keygen_pk, keygen_vk, verify_proof, Circuit, ConstraintSystem, ProvingKey,
     VerifyingKey,

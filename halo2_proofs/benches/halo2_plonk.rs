@@ -1,23 +1,25 @@
+use criterion::{black_box, criterion_group, criterion_main, Criterion};
 use std::marker::PhantomData;
-use criterion::{black_box, Criterion, criterion_group, criterion_main};
 
 use halo2curves::bn256::{Bn256, Fr, G1Affine};
 use rand_core::OsRng;
 
-use halo2_backend::plonk::{ProvingKey, VerifyingKey};
 use halo2_backend::plonk::verifier::verify_proof;
+use halo2_backend::plonk::{ProvingKey, VerifyingKey};
 use halo2_backend::poly::commitment::ParamsProver;
 use halo2_backend::poly::kzg::commitment::{KZGCommitmentScheme, ParamsKZG};
 use halo2_backend::poly::kzg::multiopen::{ProverSHPLONK, VerifierSHPLONK};
 use halo2_backend::poly::kzg::strategy::SingleStrategy;
-use halo2_backend::transcript::{Blake2bRead, Blake2bWrite, Challenge255, TranscriptReadBuffer, TranscriptWriterBuffer};
+use halo2_backend::transcript::{
+    Blake2bRead, Blake2bWrite, Challenge255, TranscriptReadBuffer, TranscriptWriterBuffer,
+};
+use halo2_proofs::plonk::{create_proof, keygen_pk, keygen_vk};
 use halo2_proofs::{
     arithmetic::Field,
     circuit::{AssignedCell, Chip, Layouter, Region, SimpleFloorPlanner, Value},
     plonk::{Advice, Circuit, Column, ConstraintSystem, ErrorFront, Fixed, Instance, Selector},
     poly::Rotation,
 };
-use halo2_proofs::plonk::{create_proof, keygen_pk, keygen_vk};
 
 // ANCHOR: instructions
 trait NumericInstructions<F: Field>: Chip<F> {
@@ -340,9 +342,16 @@ fn keygen(k: u32, constant: Fr) -> (ParamsKZG<Bn256>, ProvingKey<G1Affine>) {
     (params, pk)
 }
 #[inline]
-fn prover(params: &ParamsKZG<Bn256>, pk: &ProvingKey<G1Affine>, a:Fr, b: Fr, constant: Fr, public_input: Fr) -> Vec<u8> {
+fn prover(
+    params: &ParamsKZG<Bn256>,
+    pk: &ProvingKey<G1Affine>,
+    a: Fr,
+    b: Fr,
+    constant: Fr,
+    public_input: Fr,
+) -> Vec<u8> {
     let rng = OsRng;
-    
+
     let circuit: MyCircuit<Fr> = MyCircuit {
         constant,
         a: Value::known(a),
@@ -357,14 +366,26 @@ fn prover(params: &ParamsKZG<Bn256>, pk: &ProvingKey<G1Affine>, a:Fr, b: Fr, con
         OsRng,
         Blake2bWrite<Vec<u8>, G1Affine, Challenge255<G1Affine>>,
         MyCircuit<Fr>,
-    >(params, pk, &[circuit], &[&[&[public_input]]], rng, &mut transcript)
-        .expect("proof generation should not fail");
+    >(
+        params,
+        pk,
+        &[circuit],
+        &[&[&[public_input]]],
+        rng,
+        &mut transcript,
+    )
+    .expect("proof generation should not fail");
 
     transcript.finalize()
 }
 
 #[inline]
-fn verifier(params: &ParamsKZG<Bn256>, vk: &VerifyingKey<G1Affine>, public_input: Fr, proof: &[u8]) {
+fn verifier(
+    params: &ParamsKZG<Bn256>,
+    vk: &VerifyingKey<G1Affine>,
+    public_input: Fr,
+    proof: &[u8],
+) {
     let params_verifier = params.verifier_params();
     let strategy = SingleStrategy::new(&params_verifier);
     let mut transcript = Blake2bRead::<&[u8], G1Affine, Challenge255<G1Affine>>::init(proof);
@@ -375,14 +396,22 @@ fn verifier(params: &ParamsKZG<Bn256>, vk: &VerifyingKey<G1Affine>, public_input
         Challenge255<G1Affine>,
         Blake2bRead::<&[u8], G1Affine, Challenge255<G1Affine>>,
         SingleStrategy<Bn256>,
-    >(&params_verifier, vk, strategy, &[&[&[public_input]]], &mut transcript)
-        .is_ok());
+    >(
+        &params_verifier,
+        vk,
+        strategy,
+        &[&[&[public_input]]],
+        &mut transcript
+    )
+    .is_ok());
 }
 
 fn criterion_benchmark(c: &mut Criterion) {
     let mut group = c.benchmark_group("halo2_plonk");
 
-    group.bench_function("keygen", |b| b.iter(|| keygen(black_box(4), black_box(Fr::from(7)))));
+    group.bench_function("keygen", |b| {
+        b.iter(|| keygen(black_box(4), black_box(Fr::from(7))))
+    });
 
     let k: u32 = 4;
     let a_fr = Fr::from(2);
@@ -391,15 +420,31 @@ fn criterion_benchmark(c: &mut Criterion) {
     let public_input = Fr::from(252);
     let (params, pk) = keygen(k, constant);
 
-    group.bench_function("prover", |b| b.iter(|| prover(
-        black_box(&params), black_box(&pk), black_box(a_fr), black_box(b_fr), black_box(constant), black_box(public_input),
-    )));
+    group.bench_function("prover", |b| {
+        b.iter(|| {
+            prover(
+                black_box(&params),
+                black_box(&pk),
+                black_box(a_fr),
+                black_box(b_fr),
+                black_box(constant),
+                black_box(public_input),
+            )
+        })
+    });
 
     let proof = prover(&params, &pk, a_fr, b_fr, constant, public_input);
 
-    group.bench_function("verifier", |b| b.iter(|| verifier(
-        black_box(&params), black_box(pk.get_vk()), black_box(public_input), black_box(proof.as_ref()),
-    )));
+    group.bench_function("verifier", |b| {
+        b.iter(|| {
+            verifier(
+                black_box(&params),
+                black_box(pk.get_vk()),
+                black_box(public_input),
+                black_box(proof.as_ref()),
+            )
+        })
+    });
 
     group.finish();
 }

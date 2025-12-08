@@ -254,10 +254,13 @@ where
 
     // println!("assembly: {:?}", assembly);
 
-    let permutation_poly_coeff_list =
-        build_permutation_poly_coeff_list(params, &domain, domain_v_generator, &cs.permutation, |i, j| {
-            assembly.mapping[i][j]
-        });
+    let permutation_poly_coeff_list = build_permutation_poly_coeff_list(
+        params,
+        &domain,
+        domain_v_generator,
+        &cs.permutation,
+        |i, j| assembly.mapping[i][j],
+    );
 
     // for (i, fixed) in fixed_poly_coeffs.iter().enumerate() {
     //     println!("preprocessing fixed column {}: {:?}", i, fixed);

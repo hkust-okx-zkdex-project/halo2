@@ -143,7 +143,7 @@ pub struct Prover<
     // Plonk proving key
     pub(super) pk: &'a ProvingKey<Scheme::Curve>,
     // Phases
-    pub(super)  phases: Vec<u8>,
+    pub(super) phases: Vec<u8>,
     // Polynomials (Lagrange and Coeff) for all circuits instances
     pub(super) instances: Vec<InstanceSingle<Scheme::Curve>>,
     // Advice polynomials with its blindings

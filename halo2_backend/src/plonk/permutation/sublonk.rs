@@ -65,4 +65,3 @@ pub(crate) fn build_permutation_poly_coeff_list<C: CurveAffine, P: Params<C>>(
 
     permutation_poly_coeffs
 }
-
