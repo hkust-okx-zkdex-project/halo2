@@ -32,11 +32,14 @@ pub(crate) fn generate_queried_circuit_indices(config: &Config) -> Vec<usize> {
     let num_table_circuits = config.num_table_circuits;
     let num_witness_circuits = config.num_witness_circuits;
     let num_different_segments = config.num_different_segments;
-    let different_indices = (0..num_different_segments).collect::<Vec<_>>();
+    // If the number of segments in the table is less than num_different_segments,
+    // then we choose the number of segments in the table
+    let effective_num_segments = num_table_circuits.min(num_different_segments);
+    let different_indices = (0..effective_num_segments).collect::<Vec<_>>();
 
     let mut queried_circuit_indices = vec![0; num_witness_circuits];
     for i in 0..num_witness_circuits {
-        queried_circuit_indices[i] = different_indices[i % (num_different_segments)];
+        queried_circuit_indices[i] = different_indices[i % effective_num_segments];
     }
     queried_circuit_indices[num_witness_circuits - 1] = num_table_circuits - 1;
 

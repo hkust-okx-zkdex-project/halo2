@@ -12,7 +12,7 @@ mod prover;
 mod verifier;
 
 use crate::bench_config::{
-    Config, DEFAULT_POW_NUM_TABLE_CIRCUIT, DEFAULT_POW_NUM_WITNESS_CIRCUIT,
+    Config, DEFAULT_NUM_DIFFERENT_SEGMENTS, DEFAULT_POW_NUM_WITNESS_CIRCUIT,
     DEFAULT_POW_SEGMENT_SIZE,
 };
 use crate::input::{generate_queried_circuit_indices, generate_sub_circuit_list};
@@ -25,14 +25,14 @@ use halo2_middleware::halo2curves::bn256::Fr;
 fn main() {
     println!("Rayon Threads: {}", rayon::current_num_threads());
 
-    // Benchmark 1: Vary the number of transaction types (sub-circuits) from 2^0 to 2^15
-    for pow_num_segments in 0..=15 {
-        let num_different_segments = 1 << pow_num_segments;
+    // Benchmark 1: Change the number of sub-circuits in the lookup table from 2^0 to 2^15
+    // Fixed: 64 gates per sub-circuit, 1024 sub-circuits, 4 different transaction types per proof batch
+    for pow_num_table_circuit in 0..=15 {
         let config = Config::new(
             DEFAULT_POW_NUM_WITNESS_CIRCUIT,
             DEFAULT_POW_SEGMENT_SIZE,
-            DEFAULT_POW_NUM_TABLE_CIRCUIT,
-            num_different_segments,
+            pow_num_table_circuit,
+            DEFAULT_NUM_DIFFERENT_SEGMENTS,
         );
         config.print_benchmark_info();
 
