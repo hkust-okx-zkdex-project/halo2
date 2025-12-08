@@ -550,7 +550,7 @@ fn main() {
     println!("=== Benchmark 3: Monolithic PlonK Proof (Part of Figure d) ===");
     println!("Rayon Threads: {}", rayon::current_num_threads());
     println!("\nThis benchmark measures pure PlonK proving time for different transaction types.");
-    println!("Compare with Benchmark 1 results to see the advantage of PlonK+matrix lookup.\n");
+    println!("chmark 1 results to see the advantage of PlonK+matrix lookup.\n");
 
     // For monolithic PlonK, the circuit size must accommodate:
     // - N transaction types (varying)
@@ -614,5 +614,4 @@ fn main() {
     println!("\nNote: Monolithic PlonK circuit size = N types × 1024 txs × 64 rows");
     println!("      k = log2(N) + 16, so k grows linearly with log(N)");
     println!("      Proving time grows exponentially with k (as shown in Figure d).");
-    println!("      Compare with Benchmark 1 to see PlonK+matrix lookup stays at k=16 (flat).");
 }
