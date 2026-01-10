@@ -61,9 +61,12 @@ impl Config {
     }
 
     pub(crate) fn print_benchmark_info(&self) {
-        println!("NUM TABLE CIRCUITS: {}", self.num_table_circuits);
-        println!("NUM WITNESS CIRCUITS: {}", self.num_witness_circuits);
-        println!("SEGMENT SIZE: {}", self.segment_size);
-        println!("NUM DIFFERENT SEGMENTS: {}", self.num_different_segments);
+        println!("NUM CIRCUITS IN LOOKUP TABLE: {}", self.num_table_circuits);
+        println!("NUM CIRCUITS IN WITNESS: {}", self.num_witness_circuits);
+        println!("SIZE OF EACH CIRCUIT (SEGMENT SIZE): {}", self.segment_size);
+        println!(
+            "NUM DIFFERENT KINDS OF SEGMENTS SELECTED: {}",
+            self.num_different_segments
+        );
     }
 }
