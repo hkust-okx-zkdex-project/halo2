@@ -578,7 +578,7 @@ fn main() {
                 "2^{:<15} | {:>9} | {:>12} | (skipped - too large)",
                 pow_num_types,
                 k,
-                1 << k
+                1usize << k
             );
             continue;
         }
@@ -603,7 +603,7 @@ fn main() {
             "2^{:<15} | {:>9} | {:>12} | {:>11.3}s | {:>12.3}s | {:>17.3}s | {:>10} bytes",
             pow_num_types,
             k,
-            1 << k,
+            1usize << k,
             keygen_time.as_secs_f64(),
             proving_time.as_secs_f64(),
             verification_time.as_secs_f64(),
